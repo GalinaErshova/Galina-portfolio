@@ -11,6 +11,7 @@
 <script src="/assets/site-consent.js?v=20261222-1" defer></script>
 <link rel="stylesheet" href="./style.css">
 <script type="module" src="./app.js"></script>
+<script type="module" src="./video.js"></script>
 </head>
 <body>
 <header class="wrap"><a class="brand" href="/"><span>г<b>.</b></span>Галина Ершова</a><a href="/#projects">← Все проекты</a></header>
@@ -28,7 +29,7 @@
       <p class="privacy"><svg aria-hidden="true" width="17" height="19" viewBox="0 0 18 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2.5" y="8" width="13" height="10" rx="2"/><path d="M5 8V6a4 4 0 1 1 8 0v2m-4 4v3"/></svg> Файл остаётся на вашем устройстве. Без LLM.</p>
     </div>
     <figure>
-      <div class="drawing">
+      <a class="drawing" id="watch" href="./walkthrough.mp4" aria-haspopup="dialog" aria-label="Смотреть видео о разборе спецификации, 1 минута 12 секунд">
         <div class="paper">
           <div class="legend"><strong>ОВ.СО</strong>Лист 03 / 06</div>
           <img width="1999" height="440" src="./lines.png" alt="Фрагмент спецификации с марками ВК-25 и КВ-100">
@@ -42,10 +43,29 @@
             <span>8</span><span>Решетка вытяжная</span><span>РВ-75</span>
           </div>
         </div>
-      </div>
+        <span class="watch-bar"><span class="play-icon" aria-hidden="true"></span>Смотреть видео<span class="duration">1:12</span></span>
+      </a>
       <figcaption>Учебный комплект · 6 страниц <a href="./example.pdf" download>Скачать PDF ↓</a></figcaption>
     </figure>
   </section>
+  <dialog id="movie" aria-labelledby="movie-title">
+    <div class="movie-top">
+      <h2 id="movie-title">Из чертежа в Excel</h2>
+      <button id="dismiss" aria-label="Закрыть видео" autofocus>×</button>
+    </div>
+    <video controls playsinline preload="none" poster="./walkthrough.jpg" width="1920" height="1080"
+      src="./walkthrough.mp4" aria-label="Разбор учебной спецификации. Все пояснения показаны в кадре."></video>
+    <nav aria-label="Главы видео" class="chapters">
+      <button data-cue="0"><span>0:00</span> Поиск листов</button>
+      <button data-cue="21"><span>0:21</span> Похожие знаки</button>
+      <button data-cue="37"><span>0:37</span> Разрыв сетки</button>
+      <button data-cue="51"><span>0:51</span> Сверка в Excel</button>
+    </nav>
+    <div class="movie-links">
+      <a href="./grid-gap.pdf" download>Скачать PDF с разрывом сетки ↓</a>
+      <a href="./walkthrough.mp4" download>Скачать видео ↓</a>
+    </div>
+  </dialog>
   <div id="status" role="status" aria-live="polite" hidden>
     <div class="bar"><strong id="message"></strong><button id="cancel" class="small">Отменить</button></div>
     <progress id="progress" max="1" value="0" aria-label="Разбор PDF"></progress>
