@@ -55,6 +55,8 @@
   }
 
   function startAnalytics() {
+    // Document tools must never start Webvisor, even with site-wide consent.
+    if (document.documentElement?.hasAttribute('data-local-document')) return;
     if (started || !current || !current.analytics || !current.personalData) return;
     started = true;
     (function (m, e, t, r, i, k, a) {
