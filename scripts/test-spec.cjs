@@ -58,15 +58,17 @@ const base=new URL(url);
     await page.click('#cancel');
     await page.waitForFunction(()=>document.querySelector('#message').textContent.includes('остановлен'));
     const bytes=await page.evaluate(async()=>Array.from(new Uint8Array(await (await fetch('./example.pdf')).arrayBuffer())));
-    // Simulate one missing rule halfway down each table at both rendering scales.
+    // Remove a middle and the penultimate rule at both rendering scales.
     await page.evaluate(()=>{
       const original=CanvasRenderingContext2D.prototype.getImageData;
       CanvasRenderingContext2D.prototype.getImageData=function(...args){
         const image=original.apply(this,args);
         if([1787,4764].includes(image.width)){
           const stride=image.width*4;
-          const y=Math.round(1700*image.width/4764);
-          image.data.fill(255,(y-4)*stride,(y+5)*stride);
+          for(const rule of [12,19,23]){
+            const y=Math.round((368+111*rule)*image.width/4764);
+            image.data.fill(255,(y-4)*stride,(y+5)*stride);
+          }
         }
         return image;
       };

@@ -33,8 +33,16 @@ function grid({data,width:w,height:h}) {
   for (let k=2;k<lines.length;k++) {
     const z=lines[k],start=y.at(-1),gap=z-start;
     if (Math.abs(gap-pitch)>pitch*.12) {
-      // Only interpolate a missing rule if the regular grid demonstrably resumes.
-      if (!lines.slice(k+1).some((n,j)=>Math.abs(n-lines[k+j]-pitch)<=pitch*.12)) break;
+      // A regular row after the gap or continuing verticals distinguish it from a footer.
+      const resumes=lines.slice(k+1).some((n,j)=>Math.abs(n-lines[k+j]-pitch)<=pitch*.12);
+      if(!resumes){
+        const tracks=runs(w,x=>{
+          let n=0;
+          for(let j=b;j<z;j+=3)if(black(j*w+x))n++;
+          return n*3>(z-b)*.97;
+        });
+        if(tracks.length!==10)break;
+      }
       interrupted=true;
       const steps=Math.round(gap/pitch);
       if (steps<2 || steps>3 || Math.abs(gap-steps*pitch)>pitch*.12) break;
