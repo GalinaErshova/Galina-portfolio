@@ -33,7 +33,8 @@ export async function makeBook(data){
   const review=sheet(book,'Проверка',[13,11,11,27,42,52]);
   heading(so,9,'Спецификация оборудования, изделий и материалов   /   ОВ',
     data.rows.length+' строк. Жёлтым отмечены ячейки для сверки. См. лист «Проверка».'+
-    (data.skipped.length?' Внимание! Пропущены страницы '+data.skipped.join(', ')+'.':''));
+    (data.skipped.length?' Внимание! Пропущены страницы '+data.skipped.join(', ')+'.':'')+
+    (data.interrupted.length?' Разрыв сетки на страницах '+data.interrupted.join(', ')+'. Проверьте полноту строк.':''));
   so.getRow(4).values=columns;
   format(so.getRow(4),56,green,true);
   for(const [i,row] of data.rows.entries()){
@@ -64,7 +65,9 @@ export async function makeBook(data){
   review.getRow(start).values=['Стр. PDF','Строк','Ячеек','Строки листа «СО»','Ячеек для сверки','Статус'];
   format(review.getRow(start),32,green,true);
   for(const p of data.pages){
-    format(review.addRow([p.page,p.count,p.cells,p.first+'–'+(p.first+p.count-1),p.flags,'Извлечено']),24,pale);
+    const risk=data.interrupted.includes(p.page);
+    format(review.addRow([p.page,p.count,p.cells,p.first+'–'+(p.first+p.count-1),p.flags,
+      risk?'Разрыв сетки. Проверьте границы и полноту строк.':'Извлечено']),risk?42:24,risk?amber:pale);
   }
   for(const n of data.skipped)format(review.addRow([n,null,null,null,null,'Пропуск. Проверьте страницу вручную.']),32,amber);
   return book.xlsx.writeBuffer();

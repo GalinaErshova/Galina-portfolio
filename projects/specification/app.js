@@ -55,8 +55,11 @@ function render(name){
     stat.append(label);
   }
   $('pages').textContent='Страницы PDF со спецификацией — '+data.pages.map(p=>p.page).join(', ')+'.';
-  $('skipped').hidden=!data.skipped.length;
-  $('skipped').textContent='Пропущены возможные таблицы на страницах '+data.skipped.join(', ')+'. Сверьте их вручную.';
+  const notices=[];
+  if(data.skipped.length)notices.push('Пропущены возможные таблицы на страницах '+data.skipped.join(', ')+'. Сверьте их вручную.');
+  if(data.interrupted.length)notices.push('Разрыв сетки на страницах '+data.interrupted.join(', ')+'. Проверьте границы и полноту строк.');
+  $('skipped').hidden=!notices.length;
+  $('skipped').textContent=notices.join(' ');
   const tbody=document.querySelector('tbody');
   const indices=new Map(data.flags.map((f,i)=>[f.address,i]));
   for(const [i,row] of data.rows.entries()){

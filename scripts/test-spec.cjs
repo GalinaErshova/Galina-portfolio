@@ -58,12 +58,35 @@ const base=new URL(url);
     await page.click('#cancel');
     await page.waitForFunction(()=>document.querySelector('#message').textContent.includes('остановлен'));
     const bytes=await page.evaluate(async()=>Array.from(new Uint8Array(await (await fetch('./example.pdf')).arrayBuffer())));
+    // Simulate one missing rule halfway down each table at both rendering scales.
+    await page.evaluate(()=>{
+      const original=CanvasRenderingContext2D.prototype.getImageData;
+      CanvasRenderingContext2D.prototype.getImageData=function(...args){
+        const image=original.apply(this,args);
+        if([1787,4764].includes(image.width)){
+          const stride=image.width*4;
+          const y=Math.round(1700*image.width/4764);
+          image.data.fill(255,(y-4)*stride,(y+5)*stride);
+        }
+        return image;
+      };
+    });
     await page.setInputFiles('#file',{name:'<test>.pdf',mimeType:'application/pdf',buffer:Buffer.from(bytes)});
     await page.waitForSelector('#result',{timeout:60000});
     assert.equal(await page.textContent('#source'),'<test>.pdf');
+    assert.match(await page.textContent('#skipped'),/Разрыв сетки на страницах 3, 4, 5/);
+    const [warned]=await Promise.all([page.waitForEvent('download'),page.click('#download')]);
+    const second=[];
+    for await(const item of await warned.createReadStream())second.push(item);
+    const warning=await page.evaluate(async bytes=>{
+      const book=new window.ExcelJS.Workbook();
+      await book.xlsx.load(Uint8Array.from(bytes));
+      return book.getWorksheet('СО').getCell('A2').text;
+    },[...Buffer.concat(second)]);
+    assert.match(warning,/Разрыв сетки на страницах 3, 4, 5/);
     assert.equal(await page.locator('tbody tr').count(),68);
     assert(await fits());
     assert.deepEqual(problems,[]);
-    console.log('PASS 6 pages, 68 rows, 407 cells, XLSX round trip, 29 crops, cancel, invalid file, local file, mobile and no third-party requests.');
+    console.log('PASS 6 pages, 68 rows, 407 cells, XLSX round trip, 29 crops, interrupted grids in UI and XLSX, cancel, invalid file, local file, mobile and no third-party requests.');
   }finally{await browser.close();}
 })().catch(err=>{console.error(err);process.exitCode=1;});

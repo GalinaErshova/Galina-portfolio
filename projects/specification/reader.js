@@ -24,11 +24,22 @@ function grid({data,width:w,height:h}) {
     return n*3>w*.85;
   }).map(center);
   if (lines.length < 9) return null;
-  const [a,b]=lines, pitch=lines[2]-b;
+  const [a,b]=lines;
+  const gaps=lines.slice(2).map((z,i)=>z-lines[i+1]).sort((a,b)=>a-b);
+  const pitch=gaps[Math.floor(gaps.length/2)];
   if (pitch<w*.018 || pitch>w*.03 || b-a<1.6*pitch || b-a>3.1*pitch) return null;
   const y=[b];
-  for (const z of lines.slice(2)) {
-    if (Math.abs(z-y.at(-1)-pitch)>pitch*.12) break;
+  let interrupted=false;
+  for (let k=2;k<lines.length;k++) {
+    const z=lines[k],start=y.at(-1),gap=z-start;
+    if (Math.abs(gap-pitch)>pitch*.12) {
+      // Only interpolate a missing rule if the regular grid demonstrably resumes.
+      if (!lines.slice(k+1).some((n,j)=>Math.abs(n-lines[k+j]-pitch)<=pitch*.12)) break;
+      interrupted=true;
+      const steps=Math.round(gap/pitch);
+      if (steps<2 || steps>3 || Math.abs(gap-steps*pitch)>pitch*.12) break;
+      for(let j=1;j<steps;j++)y.push(Math.round(start+j*gap/steps));
+    }
     y.push(z);
   }
   if (y.length<8 || y.length>36) return null;
@@ -39,7 +50,7 @@ function grid({data,width:w,height:h}) {
   }).map(center);
   const widths=[.051,.329,.127,.101,.177,.038,.038,.038,.101];
   if(x.length!==10 || widths.some((q,i)=>Math.abs(q-(x[i+1]-x[i])/(x[9]-x[0]))>.013)) return null;
-  return {x,y};
+  return {x,y,interrupted};
 }
 
 function raster(data,w,h) {
@@ -228,7 +239,7 @@ export async function scan(bytes,progress,signal) {
   const atlas=templates(alphabet);
   const loading=getDocument({data:bytes,isEvalSupported:false,useWasm:false,maxImageSize:18000000,
     disableFontFace:true, useSystemFonts:true,stopAtErrors:true});
-  const result={pages:[],rows:[],flags:[],populated:0,skipped:[]};
+  const result={pages:[],rows:[],flags:[],populated:0,skipped:[],interrupted:[]};
   const canvas=document.createElement('canvas');
   const ctx=canvas.getContext('2d',{willReadFrequently:true});
   const cancel=()=>{void loading.destroy()};
@@ -252,7 +263,8 @@ export async function scan(bytes,progress,signal) {
           return ctx.getImageData(0,0,canvas.width,canvas.height);
         };
         const preview=await render(1.5);
-        if(!grid(preview))continue;
+        const candidate=grid(preview);
+        if(!candidate)continue;
         const image=await render(4);
         const table=grid(image);
         if(!table){result.skipped.push(n);continue;}
@@ -262,6 +274,7 @@ export async function scan(bytes,progress,signal) {
         }
         if(result.rows.length+piece.rows.length>650||result.flags.length+piece.flags.length>400)
           throw Error('Превышен объём демо. Разделите комплект на части.');
+        if(candidate.interrupted||table.interrupted)result.interrupted.push(n);
         result.pages.push({page:n,first:result.rows.length+5,count:piece.rows.length,cells:piece.populated,flags:piece.flags.length});
         result.rows.push(...piece.rows);result.flags.push(...piece.flags);result.populated+=piece.populated;
       } finally {canvas.width=canvas.height=0;page.cleanup();}
